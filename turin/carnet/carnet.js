@@ -1,12 +1,12 @@
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const E=JSON.parse($('#etapes').textContent),lb=$('#lb'),ct=$('#ct'),st=$('#st'),cs=$('#cs');
+const E=JSON.parse($('#etapes').textContent),lb=$('#lb'),ct=$('#ct'),st=$('#st'),pi=$('#pi');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // pile de vues ouvertes, pour que le bouton retour du téléphone les ferme
 const pile=[];
 const ouvre=d=>{d.showModal();pile.push(d);history.pushState({v:pile.length},'')};
 const ferme=()=>{if(!pile.length)return;if(history.state&&history.state.v)history.back();else finit()};
-const finit=()=>{const d=pile.pop();if(d)d.close();if(!pile.length&&location.hash==='#carte')history.replaceState(null,'',location.pathname)};
+const finit=()=>{const d=pile.pop();if(d)d.close();if(d===lb&&ct.open){const n=S.findIndex(x=>x.ph===L[cur]);if(n>=0)va2(n,true)}if(!pile.length&&location.hash==='#carte')history.replaceState(null,'',location.pathname)};
 addEventListener('popstate',()=>{const n=(history.state&&history.state.v)||0;while(pile.length>n)finit()});
 [lb,ct].forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();ferme()}));
 $$('[data-ferme]').forEach(b=>b.onclick=ferme);
@@ -32,31 +32,51 @@ lb.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();va(
 addEventListener('resize',()=>{if(lb.open){sl().forEach(dez);va(cur,true)}});
 $$('.ph figure').forEach((f,n)=>$('button',f).onclick=()=>photos(P,n));
 
-// ---- la carte
-let M,K=[],at=-1,pret;
-const lib=()=>pret||(pret=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='lib/leaflet.js';s.onload=ok;s.onerror=ko;document.head.append(s)}));
-const bas=()=>innerWidth<800?cs.offsetHeight+10:30;
-function vue(n,sec){const e=E[n],o={animate:!sec&&!calm,duration:1.1,paddingTopLeft:[innerWidth<800?40:460,80],paddingBottomRight:[40,bas()+20]};
- if(n===0)M.flyToBounds([E[0].p,E[1].p],o);else M.flyToBounds(L_(e.p,e.z),o)}
-const L_=(p,z)=>{const d=z===13?.02:.0035;return[[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]]};
-function choix(n,sec){if(n===at||!E[n])return;at=n;K.forEach((m,i)=>{m.setZIndexOffset(i===n?1000:0);const x=m.getElement();x&&x.classList.toggle('on',i===n)});
- $$('.ce',cs).forEach((c,i)=>c.classList.toggle('on',i===n));vue(n,sec)}
+// ---- le parcours : une photo après l'autre, la carte suit le tracé
+let M,moi,fait,at=-1,pret;
+const lg=()=>innerWidth>=800,L$=new Proxy({},{get:(_,k)=>window.L[k]});
+const lib=()=>pret||(pret=new Promise((ok,ko)=>{const x=document.createElement('script');x.src='lib/leaflet.js';x.onload=ok;x.onerror=ko;document.head.append(x)}));
+const S=[{jour:'Samedi 26',lieu:'Départ de Paris',txt:'Trajet de nuit.',k:'paris'}];
+$$('.j').forEach(j=>{const jour=$('.dt span',j).textContent+' '+$('.dt b',j).textContent;$$('.l',j).forEach(l=>{const lieu=$('h3',l).textContent.replace(/\u00a0/g,' ');
+ $$('figure',l).forEach(f=>{const p=P.find(x=>x.k===f.dataset.k);S.push({jour:jour[0].toUpperCase()+jour.slice(1),id:j.id,lieu,ph:p,k:E.l[lieu]||(/Superga|Savoie|couvent|Torino/.test(lieu)?'superga':'venaria')})})})});
+S.push({jour:'Lundi 28',lieu:'Atelier dei Moderni',txt:'L\u2019exposition de la Reggia di Venaria.',k:'venaria',img:'../img/atelier.jpg',href:'../atelier/'});
+S.forEach((x,n)=>{const d=document.createElement('article');d.className='pd';const src=x.ph?x.ph.src:x.img;
+ if(src){const b=document.createElement('button');b.setAttribute('aria-label',x.ph?'Agrandir la photo':'Voir l\u2019exposition');const i=new Image();i.dataset.src=src;i.alt=x.ph?x.ph.alt:'';b.append(i);b.onclick=()=>{if(n!==at)return va2(n);x.ph?photos(P,P.indexOf(x.ph)):location.href=x.href};d.append(b)}
+ const t=document.createElement('div');t.innerHTML='<b></b><h3></h3><p></p>';$('b',t).textContent=x.jour;$('h3',t).textContent=x.lieu;if(x.href)$('p',t).innerHTML='<a href="'+x.href+'">Voir l\u2019exposition</a>';else {const g=x.ph?x.ph.leg:x.txt;$('p',t).textContent=g.replace(/\.$/,'')===x.lieu?'':g}d.append(t);pi.append(d)});
+const D=$$('.pd',pi);
+// tracé : un tronçon entre deux lieux successifs
+const T=[];for(let n=1;n<S.length;n++){const a=S[n-1].k,b=S[n].k;T.push(a===b?null:E.o[a+'-'+b]||[E.a[a],E.a[b]])}
+const long=T.map(t=>{if(!t)return null;let s=0;return t.map((p,i)=>i?s+=Math.hypot(p[0]-t[i-1][0],(p[1]-t[i-1][1])*.7):0)});
+const cum=[[E.a.paris]];T.forEach((t,i)=>cum.push(t?cum[i].concat(t.slice(1)):cum[i]));
+function point(x){const n=Math.min(S.length-1,Math.floor(x)),f=x-n,t=T[n];if(!t||f<=0)return{p:E.a[S[n].k],fait:cum[n]};
+ const l=long[n],c=f*l[l.length-1];let i=1;while(i<l.length-1&&l[i]<c)i++;const g=(c-l[i-1])/((l[i]-l[i-1])||1),p=[t[i-1][0]+(t[i][0]-t[i-1][0])*g,t[i-1][1]+(t[i][1]-t[i-1][1])*g];return{p,fait:cum[n].concat(t.slice(1,i),[p])}}
+const pas=()=>D[1].offsetLeft-D[0].offsetLeft;
+const va2=(n,vite)=>pi.scrollTo({left:n*pas(),behavior:vite||calm?'instant':'smooth'});
+function cadre(){return lg()?{paddingTopLeft:[$('#pp').offsetWidth+30,50],paddingBottomRight:[40,50]}:{paddingTopLeft:[40,70],paddingBottomRight:[40,$('#pp').offsetHeight+10]}}
+function vue(n,sec){const k=S[n].k,p=E.a[k],d=k==='superga'||k==='venaria'?.012:.0028,o={...cadre(),animate:!sec&&!calm,duration:at>=0&&S[Math.max(0,n-1)].k!==k?1.8:1};
+ M.flyToBounds(k==='paris'?[E.a.paris,E.a.marmora]:[[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],o)}
+function trace(){if(!M)return;const q=point(Math.max(0,pi.scrollLeft/pas()));moi.setLatLng(q.p);fait.setLatLngs(q.fait)}
+function pose(sec){const n=Math.max(0,Math.min(S.length-1,Math.round(pi.scrollLeft/pas())));
+ [n-1,n,n+1,n+2].forEach(j=>{const i=D[j]&&$('img',D[j]);if(i&&!i.getAttribute('src'))i.src=i.dataset.src});
+ $('#pn').textContent=(n+1)+' / '+S.length;$('#pv').disabled=!n;$('#ps').disabled=n===S.length-1;
+ if(n===at)return;const av=at;at=n;if(M&&(av<0||S[av].k!==S[n].k))vue(n,sec)}
+let u,fr;pi.addEventListener('scroll',()=>{if(!fr)fr=requestAnimationFrame(()=>{fr=0;trace()});clearTimeout(u);u=setTimeout(()=>pose(),110)});
+$('#pv').onclick=()=>va2(Math.max(0,at-1));$('#ps').onclick=()=>va2(Math.min(S.length-1,at+1));
+ct.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();va2(Math.max(0,at-1))}if(e.key==='ArrowRight'){e.preventDefault();va2(Math.min(S.length-1,at+1))}});
+addEventListener('resize',()=>{if(ct.open&&M){M.invalidateSize();const n=at;va2(n,true);vue(n,true)}});
 function carte(n=0,direct){
  if(direct){ct.showModal();pile.push(ct)}else{ouvre(ct);history.replaceState(history.state,'','#carte')}
+ at=-1;va2(n,true);pose(true);pi.focus();
  lib().then(()=>{if(!M){
-  M=L$.map('mp',{zoomControl:false,attributionControl:true,zoomSnap:.25});M.attributionControl.setPrefix(false);
-  L$.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(M);
-  M.fitBounds([E[0].p,E[1].p]);
-  L$.polyline(E.map(e=>e.p),{color:'#5c0f2b',weight:3,dashArray:'2 8',lineCap:'round'}).addTo(M);
-  K=E.map((e,i)=>L$.marker(e.p,{title:e.t,icon:L$.divIcon({className:'mk',iconSize:[52,52],html:e.ph.length?`<img src="img/v/${e.ph[0]}.jpg" alt="">`:`<b>${i||'P'}</b>`})}).addTo(M).on('click',()=>glisse(i)))}
-  M.invalidateSize();at=-1;glisse(n,true);choix(n,true)}).catch(()=>{$('#mp').textContent='La carte ne se charge pas. Les étapes restent lisibles ci-dessous.'})}
-const L$=new Proxy({},{get:(_,k)=>window.L[k]});
-const vert=()=>innerWidth>=800;
-function glisse(n,sec){const c=$$('.ce',cs)[n];cs.scrollTo(vert()?{top:c.offsetTop-cs.clientHeight/2+c.offsetHeight/2,behavior:sec||calm?'instant':'smooth'}:{left:c.offsetLeft-(cs.clientWidth-c.offsetWidth)/2,behavior:sec||calm?'instant':'smooth'});if(vert())choix(n,sec)}
-let u;cs.addEventListener('scroll',()=>{if(vert())return;clearTimeout(u);u=setTimeout(()=>{const m=cs.scrollLeft+cs.clientWidth/2;let b=0,d=1e9;$$('.ce',cs).forEach((c,i)=>{const x=Math.abs(c.offsetLeft+c.offsetWidth/2-m);if(x<d){d=x;b=i}});if(M)choix(b)},90)});
-$$('.ce',cs).forEach((c,i)=>{c.onclick=e=>{if(!e.target.closest('button,a'))glisse(i)};
- const b=$('.vu',c);if(b)b.onclick=()=>photos(E[i].ph.map(k=>P.find(p=>p.k===k)),0);
- const g=$('.ti',c);g.onclick=()=>glisse(i)});
-$$('[data-carte]').forEach(b=>b.onclick=e=>{e.preventDefault();carte(+b.dataset.carte)});
+  M=L$.map('mp',{zoomControl:false,zoomSnap:.25});M.attributionControl.setPrefix(false);
+  L$.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, itinéraires OSRM'}).addTo(M);
+  M.fitBounds([E.a.paris,E.a.marmora]);
+  L$.polyline(cum[cum.length-1],{color:'#5c0f2b',weight:3,opacity:.55,dashArray:'1 7',lineCap:'round'}).addTo(M);
+  fait=L$.polyline([],{color:'#1c4fc4',weight:5,opacity:.9}).addTo(M);
+  const vu={};S.forEach((x,i)=>{if(!x.ph||vu[x.k])return;vu[x.k]=1;const v=x.k==='superga'?'portrait':x.k==='venaria'?'galerie':x.ph.k;
+   L$.marker(E.a[x.k],{title:x.lieu,icon:L$.divIcon({className:'mk',iconSize:[42,42],iconAnchor:[21,50],html:'<img src="img/v/'+v+'.jpg" alt="">'})}).addTo(M).on('click',()=>va2(i,Math.abs(i-at)>3))});
+  moi=L$.marker(E.a.paris,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L$.divIcon({className:'pt',iconSize:[22,22]})}).addTo(M)}
+  M.invalidateSize();trace();vue(at,true)}).catch(()=>{$('#mp').textContent='La carte ne se charge pas. Les photos restent visibles.'})}
+$$('[data-carte]').forEach(b=>b.onclick=e=>{e.preventDefault();const v=b.dataset.carte;carte(Math.max(0,S.findIndex(x=>x.id===v)))});
 if(location.hash==='#carte')carte(0,true);
 })();
