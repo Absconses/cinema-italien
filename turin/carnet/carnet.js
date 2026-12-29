@@ -11,13 +11,16 @@ addEventListener('popstate',()=>{const n=(history.state&&history.state.v)||0;whi
 [lb,ct].forEach(d=>d.addEventListener('cancel',e=>{e.preventDefault();ferme()}));
 $$('[data-ferme]').forEach(b=>b.onclick=ferme);
 
+// ne garde en mémoire que les photos proches de celle affichée
+const charge=(l,n,av,ap)=>l.forEach((d,j)=>{const i=d&&$('img',d);if(!i)return;const pres=j>=n-av&&j<=n+ap,la=i.getAttribute('src');if(pres&&!la)i.src=i.dataset.src;else if(la&&(j<n-av-2||j>n+ap+2))i.removeAttribute('src')});
+
 // ---- photos en grand
 const P=$$('.ph figure').map(f=>{const i=$('img',f);return{k:f.dataset.k,src:i.getAttribute('src'),alt:i.alt,leg:$('figcaption',f).textContent,w:+i.getAttribute('width'),h:+i.getAttribute('height')}});
 let L=[],cur=0;
 const sl=()=>$$('.sl',st);
 function maj(){const n=Math.round(st.scrollLeft/st.clientWidth);if(!L[n])return;if(n!==cur)sl().forEach(s=>dez(s));cur=n;
  $('#lg').textContent=L[n].leg;$('#nb').textContent=(n+1)+' / '+L.length;$('#av').disabled=!n;$('#ap').disabled=n===L.length-1;
- [n-1,n,n+1].forEach(j=>{const i=sl()[j]&&$('img',sl()[j]);if(i&&!i.getAttribute('src'))i.src=i.dataset.src})}
+ charge(sl(),n,1,1)}
 const va=(n,vite)=>st.scrollTo({left:n*st.clientWidth,behavior:vite||calm?'instant':'smooth'});
 const dez=s=>{s.classList.remove('zo');$('img',s).style.width='';st.style.overflowX=''};
 function zoom(s,e){const i=$('img',s);if(s.classList.contains('zo'))return dez(s);
@@ -39,8 +42,8 @@ const lib=()=>pret||(pret=new Promise((ok,ko)=>{const x=document.createElement('
 const S=[{jour:'Samedi 26',lieu:'Départ de Paris',txt:'Trajet de nuit.',k:'paris'}];
 $$('.j').forEach(j=>{const jour=$('.dt span',j).textContent+' '+$('.dt b',j).textContent;$$('.l',j).forEach(l=>{const lieu=$('h3',l).textContent.replace(/\u00a0/g,' ');
  $$('figure',l).forEach(f=>{const p=P.find(x=>x.k===f.dataset.k);S.push({jour:jour[0].toUpperCase()+jour.slice(1),id:j.id,lieu,ph:p,k:E.l[lieu]||(/Superga|Savoie|couvent|Torino/.test(lieu)?'superga':'venaria')})})});if(j.id==='j28')S.push({jour:'Lundi 28',lieu:'Atelier dei Moderni',txt:'L\u2019exposition de la Reggia di Venaria.',k:'venaria',img:'../img/atelier.jpg',href:'../atelier/'})});
-S.forEach((x,n)=>{const d=document.createElement('article');d.className='pd';const src=x.ph?x.ph.src:x.img;
- if(src){const b=document.createElement('button');b.setAttribute('aria-label',x.ph?'Agrandir la photo':'Voir l\u2019exposition');const i=new Image();i.dataset.src=src;i.alt=x.ph?x.ph.alt:'';b.append(i);b.onclick=()=>{if(n!==at)return va2(n);x.ph?photos(P,P.indexOf(x.ph)):location.href=x.href};d.append(b)}
+S.forEach((x,n)=>{const d=document.createElement('article');d.className='pd';const src=x.ph?'img/c/'+x.ph.src.split('/').pop().replace('.webp','.jpg'):x.img;
+ if(src){const b=document.createElement('button');b.setAttribute('aria-label',x.ph?'Agrandir la photo':'Voir l\u2019exposition');const i=new Image();i.decoding='async';i.dataset.src=src;i.alt=x.ph?x.ph.alt:'';b.append(i);b.onclick=()=>{if(n!==at)return va2(n);x.ph?photos(P,P.indexOf(x.ph)):location.href=x.href};d.append(b)}
  const t=document.createElement('div');t.innerHTML='<b></b><h3></h3><p></p>';$('b',t).textContent=x.jour;$('h3',t).textContent=x.lieu;if(x.href)$('p',t).innerHTML='<a href="'+x.href+'">Voir l\u2019exposition</a>';else {const g=x.ph?x.ph.leg:x.txt;$('p',t).textContent=g.replace(/\.$/,'')===x.lieu?'':g}d.append(t);pi.append(d)});
 const D=$$('.pd',pi);
 // tracé : un tronçon entre deux lieux successifs
@@ -49,14 +52,16 @@ const long=T.map(t=>{if(!t)return null;let s=0;return t.map((p,i)=>i?s+=Math.hyp
 const cum=[[E.a.paris]];T.forEach((t,i)=>cum.push(t?cum[i].concat(t.slice(1)):cum[i]));
 function point(x){const n=Math.min(S.length-1,Math.floor(x)),f=x-n,t=T[n];if(!t||f<=0)return{p:E.a[S[n].k],fait:cum[n]};
  const l=long[n],c=f*l[l.length-1];let i=1;while(i<l.length-1&&l[i]<c)i++;const g=(c-l[i-1])/((l[i]-l[i-1])||1),p=[t[i-1][0]+(t[i][0]-t[i-1][0])*g,t[i-1][1]+(t[i][1]-t[i-1][1])*g];return{p,fait:cum[n].concat(t.slice(1,i),[p])}}
-const pas=()=>D[1].offsetLeft-D[0].offsetLeft;
+let pw=0;const pas=()=>pw||(pw=D[1].offsetLeft-D[0].offsetLeft);
+addEventListener('resize',()=>{pw=0});
 const va2=(n,vite)=>pi.scrollTo({left:n*pas(),behavior:vite||calm?'instant':'smooth'});
 function cadre(){return lg()?{paddingTopLeft:[$('#pp').offsetWidth+30,50],paddingBottomRight:[40,50]}:{paddingTopLeft:[40,70],paddingBottomRight:[40,$('#pp').offsetHeight+10]}}
 function vue(n,sec){const k=S[n].k,p=E.a[k],d=k==='superga'||k==='venaria'?.012:.0028,o={...cadre(),animate:!sec&&!calm,duration:at>=0&&S[Math.max(0,n-1)].k!==k?1.8:1};
  M.flyToBounds(k==='paris'?[E.a.paris,E.a.marmora]:[[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],o)}
-function trace(){if(!M)return;const q=point(Math.max(0,pi.scrollLeft/pas()));moi.setLatLng(q.p);fait.setLatLngs(q.fait)}
+let ou='';
+function trace(){if(!M)return;const x=Math.max(0,pi.scrollLeft/pas()),q=point(x),c=T[Math.min(T.length-1,Math.floor(x))]?x:S[Math.min(S.length-1,Math.floor(x))].k+Math.floor(x);if(c===ou)return;ou=c;moi.setLatLng(q.p);fait.setLatLngs(q.fait)}
 function pose(sec){const n=Math.max(0,Math.min(S.length-1,Math.round(pi.scrollLeft/pas())));
- [n-1,n,n+1,n+2].forEach(j=>{const i=D[j]&&$('img',D[j]);if(i&&!i.getAttribute('src'))i.src=i.dataset.src});
+ charge(D,n,1,2);
  $('#pn').textContent=(n+1)+' / '+S.length;$('#pv').disabled=!n;$('#ps').disabled=n===S.length-1;
  if(n===at)return;const av=at;at=n;if(M&&(av<0||S[av].k!==S[n].k))vue(n,sec)}
 let u,fr;pi.addEventListener('scroll',()=>{if(!fr)fr=requestAnimationFrame(()=>{fr=0;trace()});clearTimeout(u);u=setTimeout(()=>pose(),110)});
