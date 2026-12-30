@@ -1,4 +1,6 @@
 (()=>{
+// anciens liens vers l'exposition, qui a maintenant sa page
+if(/^#(trex|sauriens|muet|monstres|million|jurassic|sauri)$/.test(location.hash))return location.replace('../trex/'+location.hash);
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const E=JSON.parse($('#etapes').textContent),lb=$('#lb'),ct=$('#ct'),st=$('#st'),pi=$('#pi');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -41,7 +43,7 @@ const lg=()=>innerWidth>=800,L$=new Proxy({},{get:(_,k)=>window.L[k]});
 const lib=()=>pret||(pret=new Promise((ok,ko)=>{const x=document.createElement('script');x.src='lib/leaflet.js';x.onload=ok;x.onerror=ko;document.head.append(x)}));
 const S=[{jour:'Samedi 26',lieu:'Départ de Paris',txt:'Trajet de nuit.',k:'paris'}];
 $$('.j').forEach(j=>{const jour=$('.dt span',j).textContent+' '+$('.dt b',j).textContent;$$('.l',j).forEach(l=>{const lieu=$('h3',l).textContent.replace(/\u00a0/g,' ');
- $$('figure',l).forEach(f=>{const p=P.find(x=>x.k===f.dataset.k);S.push({jour:jour[0].toUpperCase()+jour.slice(1),id:j.id,lieu,ph:p,k:E.l[lieu]||(/Superga|Savoie|couvent|Torino/.test(lieu)?'superga':'venaria')})})});if(j.id==='j28')S.push({jour:'Lundi 28',lieu:'Atelier dei Moderni',txt:'L\u2019exposition de la Reggia di Venaria.',k:'venaria',img:'../img/atelier.jpg',href:'../atelier/'})});
+ $$('figure',l).forEach(f=>{const p=P.find(x=>x.k===f.dataset.k);S.push({jour:jour[0].toUpperCase()+jour.slice(1),id:j.id,lieu,ph:p,k:E.l[lieu]||(/Superga|Savoie|couvent|Torino/.test(lieu)?'superga':'venaria')})})});if(j.id==='j28')S.push({jour:'Lundi 28',lieu:'Atelier dei Moderni',txt:'L\u2019exposition de la Reggia di Venaria.',k:'venaria',img:'../img/atelier.jpg',href:'../atelier/'});if(j.id==='j29')S.push({jour:'Mardi 29',lieu:'T. rex vs. T. rex',k:'mole',img:'img/c/duel.jpg',href:'../trex/'})});
 S.forEach((x,n)=>{const d=document.createElement('article');d.className='pd';const src=x.ph?(x.ph.src[0]==='h'?x.ph.src:'img/c/'+x.ph.src.split('/').pop().replace('.webp','.jpg')):x.img;
  if(src){const b=document.createElement('button');b.setAttribute('aria-label',x.ph?'Agrandir la photo':'Voir l\u2019exposition');const i=new Image();i.decoding='async';i.dataset.src=src;i.alt=x.ph?x.ph.alt:'';b.append(i);b.onclick=()=>{if(n!==at)return va2(n);x.ph?photos(P,P.indexOf(x.ph)):location.href=x.href};d.append(b)}
  const t=document.createElement('div');t.innerHTML='<b></b><h3></h3><p></p>';$('b',t).textContent=x.jour;$('h3',t).textContent=x.lieu;if(x.href)$('p',t).innerHTML='<a href="'+x.href+'">Voir l\u2019exposition</a>';else {const g=x.ph?x.ph.leg:x.txt;$('p',t).textContent=g.replace(/\.$/,'')===x.lieu?'':g}d.append(t);pi.append(d)});
