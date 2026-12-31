@@ -16,6 +16,9 @@ $$('[data-ferme]').forEach(b=>b.onclick=ferme);
 // ne garde en mémoire que les photos proches de celle affichée
 const charge=(l,n,av,ap)=>l.forEach((d,j)=>{const i=d&&$('img',d);if(!i)return;const pres=j>=n-av&&j<=n+ap,la=i.getAttribute('src');if(pres&&!la)i.src=i.dataset.src;else if(la&&(j<n-av-2||j>n+ap+2))i.removeAttribute('src')});
 
+// ---- vidéos : le lecteur YouTube ne se charge qu'au clic
+$$('[data-yt]').forEach(a=>a.onclick=e=>{e.preventDefault();const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+a.dataset.yt+'?autoplay=1&rel=0&playsinline=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title=a.getAttribute('aria-label').replace('Lire la vidéo : ','');a.replaceWith(f);f.focus()});
+
 // ---- photos en grand
 const P=$$('.ph figure').map(f=>{const i=$('img',f);return{k:f.dataset.k,src:i.getAttribute('src'),alt:i.alt,leg:$('figcaption',f).textContent,w:+i.getAttribute('width'),h:+i.getAttribute('height')}});
 let L=[],cur=0;
