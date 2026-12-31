@@ -61,7 +61,7 @@ let pw=0;const pas=()=>pw||(pw=D[1].offsetLeft-D[0].offsetLeft);
 addEventListener('resize',()=>{pw=0});
 const va2=(n,vite)=>pi.scrollTo({left:n*pas(),behavior:vite||calm?'instant':'smooth'});
 function cadre(){return lg()?{paddingTopLeft:[$('#pp').offsetWidth+30,50],paddingBottomRight:[40,50]}:{paddingTopLeft:[40,70],paddingBottomRight:[40,$('#pp').offsetHeight+10]}}
-function vue(n,sec){const k=S[n].k,p=E.a[k],d=k==='superga'||k==='venaria'?.012:.0028,o={...cadre(),animate:!sec&&!calm,duration:at>=0&&S[Math.max(0,n-1)].k!==k?1.8:1};
+function vue(n,sec){const k=S[n].k,p=E.a[k],d=k==='superga'||k==='venaria'||k==='sacra'?.012:.0028,o={...cadre(),animate:!sec&&!calm,duration:at>=0&&S[Math.max(0,n-1)].k!==k?1.8:1};
  M.flyToBounds(k==='paris'?[E.a.paris,E.a.marmora]:[[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],o)}
 let ou='';
 function trace(){if(!M)return;const x=Math.max(0,pi.scrollLeft/pas()),q=point(x),c=T[Math.min(T.length-1,Math.floor(x))]?x:S[Math.min(S.length-1,Math.floor(x))].k+Math.floor(x);if(c===ou)return;ou=c;moi.setLatLng(q.p);fait.setLatLngs(q.fait)}
